@@ -38,7 +38,40 @@ import {
   employeeAppNav,
 } from "@/config/navigation"
 
-export function Sidebar() {
+type SidebarProps = {
+  isOpen: boolean
+  isOverlay: boolean
+  onToggle: () => void
+}
+
+function OpenMenuIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M4 7h16M4 12h16M4 17h16"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
+function CloseMenuIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M9 6l6 6-6 6"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+export function Sidebar({ isOpen, isOverlay, onToggle }: SidebarProps) {
   const location = useLocation()
   const navigate = useNavigate()
   const { logout, user } = useAuth()
@@ -73,14 +106,28 @@ export function Sidebar() {
     }
   }, [hasActiveTransportTracking])
 
+  const menuLabel = isOpen ? 'סגירת תפריט' : 'פתיחת תפריט'
+
   return (
-    <SidebarContainer aria-label="ניווט ראשי">
-      <SidebarBrand>
-        <SidebarBrandTitle>Gadash</SidebarBrandTitle>
-        {user ? <SidebarUser>{user.name}</SidebarUser> : null}
-        <SeasonSelect />
+    <SidebarContainer $open={isOpen} $overlay={isOverlay} aria-label="ניווט ראשי">
+      <SidebarBrand $open={isOpen}>
+        <SidebarHeader $open={isOpen}>
+          <MenuToggleButton
+            type="button"
+            aria-expanded={isOpen}
+            aria-label={menuLabel}
+            onClick={onToggle}
+          >
+            {isOpen ? <CloseMenuIcon /> : <OpenMenuIcon />}
+          </MenuToggleButton>
+          {isOpen ? <SidebarBrandTitle>גד״ש עוז</SidebarBrandTitle> : null}
+        </SidebarHeader>
+        {isOpen && user ? <SidebarUser>{user.name}</SidebarUser> : null}
+        {isOpen ? <SeasonSelect /> : null}
       </SidebarBrand>
 
+      {isOpen ? (
+        <>
       <SidebarNav>
         <SidebarSection>
           <SidebarSectionTitle>{sidebarSections[0].title}</SidebarSectionTitle>
@@ -238,12 +285,14 @@ export function Sidebar() {
           התנתק
         </SidebarLogoutButton>
       </SidebarFooter>
+        </>
+      ) : null}
     </SidebarContainer>
   )
 }
 
-const SidebarContainer = styled.aside`
-  width: 260px;
+const SidebarContainer = styled.aside<{ $open: boolean; $overlay: boolean }>`
+  width: ${({ $open }) => ($open ? '260px' : '56px')};
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -253,11 +302,49 @@ const SidebarContainer = styled.aside`
   position: sticky;
   top: 0;
   overflow-y: auto;
+  box-sizing: border-box;
+
+  ${({ $overlay }) =>
+    $overlay &&
+    css`
+      position: fixed;
+      z-index: 40;
+      inset-block: 0;
+      inset-inline-start: 0;
+      width: min(280px, 86vw);
+      box-shadow: 0 0 24px rgba(0, 0, 0, 0.28);
+    `}
 `
 
-const SidebarBrand = styled.div`
-  padding: 1.25rem 1.5rem;
-  border-bottom: 1px solid var(--border-color);
+const SidebarBrand = styled.div<{ $open: boolean }>`
+  padding: ${({ $open }) => ($open ? '0.75rem 0.75rem 1.25rem' : '0.75rem 0')};
+  border-bottom: ${({ $open }) =>
+    $open ? '1px solid var(--border-color)' : 'none'};
+`
+
+const SidebarHeader = styled.div<{ $open: boolean }>`
+  display: flex;
+  flex-direction: column;
+  align-items: ${({ $open }) => ($open ? 'flex-start' : 'center')};
+  gap: 0.15rem;
+`
+
+const MenuToggleButton = styled.button`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    color: var(--accent);
+  }
 `
 
 const SidebarBrandTitle = styled.span`
