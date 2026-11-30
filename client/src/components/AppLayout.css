@@ -10,3 +10,19 @@
   padding: 2rem 2.5rem;
   overflow-x: auto;
 }
+
+.sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  border: none;
+  padding: 0;
+  background: rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+}
+
+@media (max-width: 1024px) {
+  .app-content {
+    padding: 0.75rem;
+  }
+}

@@ -17,10 +17,10 @@ export function DashboardSmallScreenNotice() {
   return (
     <NoticeShell dir="rtl">
       <NoticeCard>
-        <NoticeTitle>לוח הבקרה זמין רק במסך גדול</NoticeTitle>
+        <NoticeTitle>סובבו את הטלפון לרוחב</NoticeTitle>
         <NoticeText>
-          כדי להשתמש בלוח הבקרה, פתחו אותו במחשב. מכאן אפשר לעבור לאפליקציית
-          העובדים או להתנתק.
+          לוח הבקרה נפתח כשהמסך לרוחב. מכאן אפשר לעבור לאפליקציית העובדים או
+          להתנתק.
         </NoticeText>
         <NoticeActions>
           <EmployeeAppButton to={employeeAppNav.path}>
