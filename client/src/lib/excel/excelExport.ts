@@ -60,10 +60,17 @@ export function exportExcelRows(options: {
   sheetName: string
   filenameTitle: string
   filenameDetails?: Array<string | number | null | undefined>
+  /** SheetJS character widths (`wch`) by column index. Omit a column to leave it automatic. */
+  columnWidths?: Array<number | undefined>
 }): void {
-  const { rows, sheetName, filenameTitle, filenameDetails = [] } = options
+  const { rows, sheetName, filenameTitle, filenameDetails = [], columnWidths } = options
 
   const worksheet = utils.aoa_to_sheet(rows)
+  if (columnWidths?.some((width) => width != null)) {
+    worksheet['!cols'] = columnWidths.map((width) =>
+      width != null ? { wch: width } : {},
+    )
+  }
   const workbook = utils.book_new()
   workbook.Workbook = { Views: [{ RTL: true }] }
 

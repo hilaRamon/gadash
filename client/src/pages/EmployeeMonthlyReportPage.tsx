@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import styled from "styled-components";
+import styled, { css } from "styled-components";
+import { DATE_COLUMN_MIN_WIDTH } from "@shared/dateColumn";
 import { ExportButton } from "@/components/collection/CollectionToolbar/ExportButton";
 import {
   useEmployeeMonthlyReport,
@@ -147,7 +148,7 @@ export function EmployeeMonthlyReportPage() {
               <ReportTable>
                 <thead>
                   <tr>
-                    <th>תאריך</th>
+                    <DateHeaderCell>תאריך</DateHeaderCell>
                     <th>{'סה"כ שעות'}</th>
                     <th>שעות רגילות</th>
                     <th>שעות נוספות 125%</th>
@@ -164,7 +165,7 @@ export function EmployeeMonthlyReportPage() {
                   ) : (
                     report.days.map((day) => (
                       <tr key={day.date}>
-                        <td>{formatReportDate(day.date)}</td>
+                        <DateBodyCell>{formatReportDate(day.date)}</DateBodyCell>
                         <td>{formatHours(day.totalHours)}</td>
                         <td>{formatHours(day.regularHours)}</td>
                         <td>{formatHours(day.overtime125Hours)}</td>
@@ -252,6 +253,20 @@ const StatusText = styled.p<{ $error?: boolean }>`
 const TableWrap = styled.div`
   overflow-x: auto;
   margin-bottom: 1.5rem;
+`;
+
+const dateColumnCell = css`
+  box-sizing: border-box;
+  min-width: ${DATE_COLUMN_MIN_WIDTH};
+  white-space: nowrap;
+`;
+
+const DateHeaderCell = styled.th`
+  ${dateColumnCell}
+`;
+
+const DateBodyCell = styled.td`
+  ${dateColumnCell}
 `;
 
 const ReportTable = styled.table`

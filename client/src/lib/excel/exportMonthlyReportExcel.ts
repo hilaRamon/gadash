@@ -1,3 +1,4 @@
+import { DATE_COLUMN_EXCEL_WIDTH } from "@shared/dateColumn";
 import { exportExcelRows, toExcelNumber } from "./excelExport";
 import type {
   EmployeeMonthlyReport,
@@ -90,5 +91,6 @@ export function exportEmployeeMonthlyReportExcel(
     sheetName: "דוח חודשי",
     filenameTitle: "דוח חודשי",
     filenameDetails: [report.employeeName || "עובד", report.month],
+    columnWidths: [DATE_COLUMN_EXCEL_WIDTH],
   });
 }

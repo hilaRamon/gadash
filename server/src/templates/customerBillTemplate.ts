@@ -20,7 +20,7 @@ function renderOperationsRow(
     : '';
   return `
     <tr>
-      <td>${escapeHtml(line.date)}</td>
+      <td class="bill-date">${escapeHtml(line.date)}</td>
       <td>${escapeHtml(line.description)}</td>
       <td>${escapeHtml(line.pricingForm ?? '')}</td>
       <td class="price">${escapeHtml(line.unitPrice ?? '')}</td>${afterCell}
@@ -44,7 +44,7 @@ function renderQuantityWithUnitPriceRow(
     : '';
   return `
     <tr>
-      <td>${escapeHtml(line.date)}</td>
+      <td class="bill-date">${escapeHtml(line.date)}</td>
       <td>${escapeHtml(line.description)}</td>
       <td class="numeric">${escapeHtml(line.amount ?? '')}</td>
       <td class="price">${escapeHtml(line.unitPrice ?? '')}</td>${afterCell}${transportCell}
@@ -84,7 +84,7 @@ function renderSection(section: CustomerBillSection): string {
   const header = isOperations
     ? `
           <tr>
-            <th>תאריך</th>
+            <th class="bill-date">תאריך</th>
             <th>תיאור</th>
             <th>צורת תמחור</th>
             <th>מחיר ליחידה</th>${afterHeader}
@@ -94,7 +94,7 @@ function renderSection(section: CustomerBillSection): string {
     : showTransport
       ? `
           <tr>
-            <th>תאריך</th>
+            <th class="bill-date">תאריך</th>
             <th>תיאור</th>
             <th>כמות/משקל</th>
             <th>מחיר ליחידה/טון</th>${afterHeader}${transportHeader}
@@ -102,7 +102,7 @@ function renderSection(section: CustomerBillSection): string {
           </tr>`
       : `
           <tr>
-            <th>תאריך</th>
+            <th class="bill-date">תאריך</th>
             <th>תיאור</th>
             <th>כמות</th>
             <th>מחיר ליחידה</th>

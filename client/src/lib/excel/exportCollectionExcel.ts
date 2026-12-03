@@ -1,3 +1,4 @@
+import { DATE_COLUMN_EXCEL_WIDTH } from '@shared/dateColumn'
 import type { CollectionSchema, CollectionDocument, ColumnDef } from "@/schema/types"
 import { exportExcelRows, toExcelNumber, type ExcelCell } from './excelExport'
 import { formatCell, getCellValue } from '../tableQuery'
@@ -31,5 +32,8 @@ export function exportCollectionToExcel(
     sheetName: schema.label || schema.collection,
     filenameTitle: schema.label,
     filenameDetails: [date],
+    columnWidths: schema.columns.map((col) =>
+      col.type === 'date' ? DATE_COLUMN_EXCEL_WIDTH : undefined,
+    ),
   })
 }

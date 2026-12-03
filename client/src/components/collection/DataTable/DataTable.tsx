@@ -1,9 +1,12 @@
+import type { CSSProperties } from "react";
 import styled, { css } from "styled-components";
+import { DATE_COLUMN_MIN_WIDTH } from "@shared/dateColumn";
 import { PAID_BILLING_DELETE_TOOLTIP } from "@/lib/customerBillingErrors";
 import { CHARGED_TRACKING_EDIT_TOOLTIP } from "@/lib/chargedTrackingErrors";
 import type {
   CollectionSchema,
   CollectionDocument,
+  ColumnDef,
 } from "@/schema/types";
 import type { TableQueryState } from "@/schema/tableQuery";
 import { formatCell, getCellValue, isNegativeNumberValue } from "@/lib/tableQuery";
@@ -20,6 +23,20 @@ import { ReadOnlyBooleanCell } from "./ReadOnlyBooleanCell";
 import { EditableNumberCell } from "./EditableNumberCell";
 import { EditableTextCell } from "./EditableTextCell";
 import { ActionTooltip } from "./ActionTooltip";
+
+function dateColumnLayout(col: ColumnDef): CSSProperties {
+  return {
+    width: col.width?.endsWith("%") ? DATE_COLUMN_MIN_WIDTH : col.width,
+    minWidth: DATE_COLUMN_MIN_WIDTH,
+    whiteSpace: "nowrap",
+    boxSizing: "border-box",
+  };
+}
+
+function columnLayoutStyle(col: ColumnDef): CSSProperties {
+  if (col.type !== "date") return { width: col.width };
+  return dateColumnLayout(col);
+}
 
 const TableWrap = styled.div<{ $previewMode?: boolean }>`
   max-width: 100%;
@@ -313,7 +330,7 @@ export function DataTable({
               <HeaderLabelCell
                 key={col.key}
                 scope="col"
-                style={{ width: col.width }}
+                style={columnLayoutStyle(col)}
               >
                 {col.label}
               </HeaderLabelCell>
@@ -326,7 +343,7 @@ export function DataTable({
                 <HeaderFilterCell
                   key={`${col.key}-filter`}
                   scope="col"
-                  style={{ width: col.width }}
+                  style={columnLayoutStyle(col)}
                 >
                   {col.searchable !== false ? (
                     <ColumnFilterControl
@@ -420,6 +437,7 @@ export function DataTable({
                         $editableText={canEditText}
                         $negativeNumber={isNegativeNumber}
                         style={{
+                          ...(col.type === "date" ? dateColumnLayout(col) : {}),
                           textAlign: previewMode
                             ? "right"
                             : col.align ??
