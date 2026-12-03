@@ -1,3 +1,5 @@
+import { DATE_COLUMN_MIN_WIDTH } from './dateColumn'
+
 /** Print/PDF bill palette — shared by client preview and server HTML templates. */
 export const printColors = {
   bg: '#ffffff',
@@ -66,8 +68,14 @@ export function getBillStyles(): string {
       font-weight: 600;
       color: ${c.textSecondary};
     }
-    .bill-section-operations th:nth-child(1),
-    .bill-section-operations td:nth-child(1) { width: 11%; }
+    th.bill-date,
+    td.bill-date {
+      box-sizing: border-box;
+      width: ${DATE_COLUMN_MIN_WIDTH};
+      min-width: ${DATE_COLUMN_MIN_WIDTH};
+      white-space: nowrap;
+      word-wrap: normal;
+    }
     .bill-section-operations th:nth-child(2),
     .bill-section-operations td:nth-child(2) { width: 20%; }
     .bill-section-operations th:nth-child(3),
@@ -80,8 +88,6 @@ export function getBillStyles(): string {
     .bill-section-operations td:nth-child(6) { width: 11%; }
     .bill-section-operations th:nth-child(7),
     .bill-section-operations td:nth-child(7) { width: 18%; }
-    .bill-section-operations-no-plot th:nth-child(1),
-    .bill-section-operations-no-plot td:nth-child(1) { width: 12%; }
     .bill-section-operations-no-plot th:nth-child(2),
     .bill-section-operations-no-plot td:nth-child(2) { width: 28%; }
     .bill-section-operations-no-plot th:nth-child(3),
@@ -92,8 +98,6 @@ export function getBillStyles(): string {
     .bill-section-operations-no-plot td:nth-child(5) { width: 12%; }
     .bill-section-operations-no-plot th:nth-child(6),
     .bill-section-operations-no-plot td:nth-child(6) { width: 18%; }
-    .bill-section-operations.bill-section-operations-discount th:nth-child(1),
-    .bill-section-operations.bill-section-operations-discount td:nth-child(1) { width: 10%; }
     .bill-section-operations.bill-section-operations-discount th:nth-child(2),
     .bill-section-operations.bill-section-operations-discount td:nth-child(2) { width: 16%; }
     .bill-section-operations.bill-section-operations-discount th:nth-child(3),
@@ -108,8 +112,6 @@ export function getBillStyles(): string {
     .bill-section-operations.bill-section-operations-discount td:nth-child(7) { width: 10%; }
     .bill-section-operations.bill-section-operations-discount th:nth-child(8),
     .bill-section-operations.bill-section-operations-discount td:nth-child(8) { width: 16%; }
-    .bill-section-operations-no-plot.bill-section-operations-discount th:nth-child(1),
-    .bill-section-operations-no-plot.bill-section-operations-discount td:nth-child(1) { width: 12%; }
     .bill-section-operations-no-plot.bill-section-operations-discount th:nth-child(2),
     .bill-section-operations-no-plot.bill-section-operations-discount td:nth-child(2) { width: 22%; }
     .bill-section-operations-no-plot.bill-section-operations-discount th:nth-child(3),
@@ -122,8 +124,6 @@ export function getBillStyles(): string {
     .bill-section-operations-no-plot.bill-section-operations-discount td:nth-child(6) { width: 10%; }
     .bill-section-operations-no-plot.bill-section-operations-discount th:nth-child(7),
     .bill-section-operations-no-plot.bill-section-operations-discount td:nth-child(7) { width: 16%; }
-    .bill-section-quantity th:nth-child(1),
-    .bill-section-quantity td:nth-child(1) { width: 14%; }
     .bill-section-quantity th:nth-child(2),
     .bill-section-quantity td:nth-child(2) { width: 30%; }
     .bill-section-quantity th:nth-child(3),
@@ -132,8 +132,6 @@ export function getBillStyles(): string {
     .bill-section-quantity td:nth-child(4) { width: 20%; }
     .bill-section-quantity th:nth-child(5),
     .bill-section-quantity td:nth-child(5) { width: 22%; }
-    .bill-section-bales th:nth-child(1),
-    .bill-section-bales td:nth-child(1) { width: 12%; }
     .bill-section-bales th:nth-child(2),
     .bill-section-bales td:nth-child(2) { width: 24%; }
     .bill-section-bales th:nth-child(3),
@@ -144,8 +142,6 @@ export function getBillStyles(): string {
     .bill-section-bales td:nth-child(5) { width: 12%; }
     .bill-section-bales th:nth-child(6),
     .bill-section-bales td:nth-child(6) { width: 24%; }
-    .bill-section-bales.bill-section-bales-discount th:nth-child(1),
-    .bill-section-bales.bill-section-bales-discount td:nth-child(1) { width: 11%; }
     .bill-section-bales.bill-section-bales-discount th:nth-child(2),
     .bill-section-bales.bill-section-bales-discount td:nth-child(2) { width: 20%; }
     .bill-section-bales.bill-section-bales-discount th:nth-child(3),

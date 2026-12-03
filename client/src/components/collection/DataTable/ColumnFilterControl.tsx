@@ -53,8 +53,6 @@ const CalendarButton = styled.button`
 `
 
 const DateFilterValue = styled.span`
-  min-width: 0;
-  overflow: hidden;
   color: var(--text-primary);
   white-space: nowrap;
 `
