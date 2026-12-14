@@ -13,8 +13,11 @@ import {
 import { toApiDocument } from '../utils/toApiDocument';
 import {
   enrichMaterialsWithGroupQuantity,
+  enrichMaterialsWithSeasonPurchaseAmount,
   syncInventoryGroupPricingFromMaterial,
 } from '../utils/materialInventoryGroup';
+import { materialPurchaseTrackingRepository } from '../repositories/materialPurchaseTrackingRepository';
+import type { ListQuery } from '../utils/listQuery';
 import { dunamAmountsMatch } from '../utils/operationTrackingPricing';
 import { roundQuantity } from '../utils/quantityPrecision';
 
@@ -280,20 +283,43 @@ async function applyPricingChange(
   return updated;
 }
 
+async function loadSeasonPurchaseTotals(
+  seasonYear: number,
+): Promise<Map<string, number>> {
+  const totals = await materialPurchaseTrackingRepository.sumAmountByMaterial(seasonYear);
+  return new Map(totals.map((row) => [String(row._id), Number(row.total ?? 0)]));
+}
+
 export const materialService = {
-  async list(): Promise<ApiDocument[]> {
-    const rows = await materialRepository.findAll();
-    const enriched = enrichMaterialsWithGroupQuantity(
-      rows as Record<string, unknown>[],
-    );
+  async list(seasonYear?: number): Promise<ApiDocument[]> {
+    const rows = (await materialRepository.findAll()) as Record<string, unknown>[];
+    let enriched: Record<string, unknown>[] = enrichMaterialsWithGroupQuantity(rows);
+    if (seasonYear != null) {
+      const totals = await loadSeasonPurchaseTotals(seasonYear);
+      enriched = enrichMaterialsWithSeasonPurchaseAmount(enriched, rows, totals);
+    }
     return enriched.map(withCustomerCost);
   },
 
-  async listPaginated(listQuery: import('../utils/listQuery').ListQuery) {
+  async listPaginated(listQuery: ListQuery) {
     const result = await materialRepository.findPaginated(listQuery);
-    const enriched = enrichMaterialsWithGroupQuantity(
+    // Group totals must cover every material, not only the current page.
+    const allMaterials = (await materialRepository.findGroupFields()) as Record<
+      string,
+      unknown
+    >[];
+    let enriched: Record<string, unknown>[] = enrichMaterialsWithGroupQuantity(
       result.items as Record<string, unknown>[],
+      allMaterials,
     );
+    if (listQuery.season != null) {
+      const totals = await loadSeasonPurchaseTotals(listQuery.season);
+      enriched = enrichMaterialsWithSeasonPurchaseAmount(
+        enriched,
+        allMaterials,
+        totals,
+      );
+    }
     return {
       ...result,
       items: enriched.map(withCustomerCost),

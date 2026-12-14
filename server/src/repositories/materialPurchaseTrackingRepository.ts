@@ -28,6 +28,17 @@ export const materialPurchaseTrackingRepository = {
       .lean();
   },
 
+  /** Total purchased amount per material within the given season. */
+  sumAmountByMaterial(seasonYear: number) {
+    return MaterialPurchaseTrackingModel.aggregate<{
+      _id: Types.ObjectId;
+      total: number;
+    }>([
+      { $match: buildSeasonDateQuery(seasonYear) },
+      { $group: { _id: '$material', total: { $sum: '$amount' } } },
+    ]);
+  },
+
   findPaginated(listQuery: ListQuery) {
     return listPaginatedDocuments(
       'materialPurchaseTrackings',

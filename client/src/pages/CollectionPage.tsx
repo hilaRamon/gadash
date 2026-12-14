@@ -159,7 +159,8 @@ function CollectionPageContent({
     (): ListCollectionParams & { page: number; pageSize: number } => {
       const usesSeason =
         collectionHasDateField(schema.collection) ||
-        schema.collection === "transportGlobalCharges";
+        schema.collection === "transportGlobalCharges" ||
+        schema.collection === "materials";
       return {
         season: usesSeason ? selectedSeasonYear : undefined,
         page,

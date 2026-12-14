@@ -7,6 +7,11 @@ type MaterialQuantityRow = {
   currentQuantity?: unknown;
 };
 
+type MaterialGroupMemberRow = {
+  _id?: unknown;
+  inventoryGroup?: unknown;
+};
+
 type MaterialPricingRow = {
   _id?: unknown;
   inventoryGroup?: unknown;
@@ -121,12 +126,67 @@ export function getDisplayQuantity(
   return Number(row.currentQuantity ?? 0);
 }
 
+/**
+ * Sums a per-material value by trimmed inventory group.
+ * `valueById` maps a material id (as string) to its value; missing ids count as 0.
+ */
+export function buildGroupTotals(
+  materials: MaterialGroupMemberRow[],
+  valueById: Map<string, number>,
+): Map<string, number> {
+  const totals = new Map<string, number>();
+
+  for (const material of materials) {
+    const group = String(material.inventoryGroup ?? "").trim();
+    if (!group) continue;
+
+    const value = Number(valueById.get(String(material._id)) ?? 0);
+    if (!Number.isFinite(value)) continue;
+
+    const next = (totals.get(group) ?? 0) + value;
+    totals.set(group, roundQuantity(next));
+  }
+
+  return totals;
+}
+
+/**
+ * Adds `groupQuantity` to each row. Group totals are summed from `groupSource`,
+ * which should be the full set of materials when `materials` is only a page.
+ */
 export function enrichMaterialsWithGroupQuantity<
   T extends MaterialQuantityRow & Record<string, unknown>,
->(materials: T[]): Array<T & { groupQuantity: number }> {
-  const groupQuantityMap = buildGroupQuantityMap(materials);
+>(
+  materials: T[],
+  groupSource: MaterialQuantityRow[] = materials,
+): Array<T & { groupQuantity: number }> {
+  const groupQuantityMap = buildGroupQuantityMap(groupSource);
   return materials.map((row) => ({
     ...row,
     groupQuantity: getDisplayQuantity(row, groupQuantityMap),
   }));
+}
+
+/**
+ * Adds `seasonPurchaseAmount`: the material's own purchase total for the season,
+ * or the whole inventory group's total when the material belongs to a group.
+ */
+export function enrichMaterialsWithSeasonPurchaseAmount<
+  T extends MaterialGroupMemberRow & Record<string, unknown>,
+>(
+  materials: T[],
+  allMaterials: MaterialGroupMemberRow[],
+  totalsByMaterial: Map<string, number>,
+): Array<T & { seasonPurchaseAmount: number }> {
+  const groupTotals = buildGroupTotals(allMaterials, totalsByMaterial);
+
+  return materials.map((row) => {
+    const ownTotal = totalsByMaterial.get(String(row._id)) ?? 0;
+    const group = String(row.inventoryGroup ?? "").trim();
+    const total = group ? (groupTotals.get(group) ?? ownTotal) : ownTotal;
+    return {
+      ...row,
+      seasonPurchaseAmount: roundQuantity(total),
+    };
+  });
 }
