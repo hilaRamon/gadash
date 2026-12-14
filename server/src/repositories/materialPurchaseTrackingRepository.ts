@@ -48,6 +48,15 @@ export const materialPurchaseTrackingRepository = {
     );
   },
 
+  /** Id of the material's latest purchase: newest date, then most recently created. */
+  async findLatestIdByMaterial(materialId: Types.ObjectId): Promise<string | null> {
+    const latest = await MaterialPurchaseTrackingModel.findOne({ material: materialId })
+      .sort({ date: -1, createdAt: -1 })
+      .select('_id')
+      .lean();
+    return latest?._id ? String(latest._id) : null;
+  },
+
   findById(id: string) {
     return MaterialPurchaseTrackingModel.findById(id)
       .populate(materialPopulate)

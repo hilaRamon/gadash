@@ -13,6 +13,7 @@ import {
 import { syncInventoryGroupPricingFromMaterial } from '../utils/materialInventoryGroup';
 import { syncUnchargedMaterialUsagePrices } from './materialCustomerCostSync';
 import { roundQuantity } from '../utils/quantityPrecision';
+import type { MaterialPricingEntryInput } from '../repositories/materialRepository';
 
 function parseDate(value: unknown): Date {
   if (value == null || value === '') return new Date();
@@ -126,6 +127,64 @@ async function revertMaterialQuantityAfterPurchaseDelete(
   await applyMaterialQuantityDelta(materialId, -amount);
 }
 
+type MaterialPriceSource = {
+  _id: unknown;
+  inventoryGroup?: unknown;
+  currentBuyingCost?: unknown;
+  currentSalePercent?: unknown;
+};
+
+/**
+ * Sets the material's current buying price, copies it to inventory group
+ * siblings, and updates uncharged usage prices. `history` is the material's
+ * full pricing history to save.
+ */
+async function applyMaterialPurchasePrice(
+  material: MaterialPriceSource,
+  unitPrice: number,
+  history: MaterialPricingEntryInput[],
+) {
+  const currentBuyingCost = Number(material.currentBuyingCost ?? 0);
+  const currentSalePercent = Number(material.currentSalePercent ?? 15);
+
+  await MaterialModel.findByIdAndUpdate(
+    material._id,
+    { $set: { currentBuyingCost: unitPrice, pricingHistory: history } },
+    { runValidators: true },
+  );
+
+  const siblings = await syncInventoryGroupPricingFromMaterial(
+    {
+      _id: material._id,
+      inventoryGroup: material.inventoryGroup,
+      currentBuyingCost: unitPrice,
+      currentSalePercent,
+      pricingHistory: history,
+    },
+    history[history.length - 1],
+  );
+  await syncUnchargedMaterialUsagePrices({
+    materials: [
+      {
+        id: String(material._id),
+        previousBuyingCost: currentBuyingCost,
+        previousSalePercent: currentSalePercent,
+      },
+      ...siblings,
+    ],
+    nextBuyingCost: unitPrice,
+    nextSalePercent: currentSalePercent,
+  });
+}
+
+function toPricingHistory(value: unknown): MaterialPricingEntryInput[] {
+  return ((value ?? []) as MaterialPricingEntryInput[]).map((entry) => ({
+    cost: Number(entry.cost),
+    percent: Number(entry.percent),
+    effectiveFrom: new Date(entry.effectiveFrom),
+  }));
+}
+
 async function syncMaterialAfterPurchaseCreate(input: MaterialPurchaseTrackingInput) {
   const material = await MaterialModel.findById(input.material).lean();
   if (!material) {
@@ -137,75 +196,140 @@ async function syncMaterialAfterPurchaseCreate(input: MaterialPurchaseTrackingIn
   const currentSalePercent = Number(material.currentSalePercent ?? 15);
   const shouldUpdateCost = currentBuyingCost !== input.unitPrice;
 
-  const update: {
-    $set: {
-      currentQuantity: number;
-      currentBuyingCost?: number;
-    };
-    $push?: {
-      pricingHistory: {
-        cost: number;
-        percent: number;
-        effectiveFrom: Date;
-      };
-    };
-  } = {
-    $set: {
-      currentQuantity: roundQuantity(nextQuantity),
-    },
-  };
+  await MaterialModel.findByIdAndUpdate(
+    material._id,
+    { $set: { currentQuantity: roundQuantity(nextQuantity) } },
+    { runValidators: true },
+  );
 
   if (shouldUpdateCost) {
-    update.$set.currentBuyingCost = input.unitPrice;
-    update.$push = {
-      pricingHistory: {
+    const history = [
+      ...toPricingHistory(material.pricingHistory),
+      {
         cost: input.unitPrice,
         percent: currentSalePercent,
         effectiveFrom: input.date,
       },
-    };
+    ];
+    await applyMaterialPurchasePrice(material, input.unitPrice, history);
   }
+}
 
-  await MaterialModel.findByIdAndUpdate(material._id, update, {
-    runValidators: true,
+/**
+ * Returns the history with the entry created by this purchase updated to the
+ * new price and date. The entry is matched by the purchase's old price and old
+ * date; when several match, the last one is used. If none matches, an entry is
+ * added.
+ */
+function updatePurchaseHistoryEntry(
+  history: MaterialPricingEntryInput[],
+  previous: { unitPrice: number; date: Date },
+  next: { unitPrice: number; date: Date },
+  percent: number,
+): MaterialPricingEntryInput[] {
+  let matchIndex = -1;
+  history.forEach((entry, index) => {
+    if (
+      entry.cost === previous.unitPrice &&
+      entry.effectiveFrom.getTime() === previous.date.getTime()
+    ) {
+      matchIndex = index;
+    }
   });
 
-  if (shouldUpdateCost) {
-    const historyEntry = {
-      cost: input.unitPrice,
-      percent: currentSalePercent,
-      effectiveFrom: input.date,
-    };
-    const siblings = await syncInventoryGroupPricingFromMaterial(
-      {
-        _id: material._id,
-        inventoryGroup: material.inventoryGroup,
-        currentBuyingCost: input.unitPrice,
-        currentSalePercent,
-        pricingHistory: [
-          ...((material.pricingHistory ?? []) as {
-            cost: number;
-            percent: number;
-            effectiveFrom: Date;
-          }[]),
-          historyEntry,
-        ],
-      },
-      historyEntry,
-    );
-    await syncUnchargedMaterialUsagePrices({
-      materials: [
-        {
-          id: String(material._id),
-          previousBuyingCost: currentBuyingCost,
-          previousSalePercent: currentSalePercent,
-        },
-        ...siblings,
-      ],
-      nextBuyingCost: input.unitPrice,
-      nextSalePercent: currentSalePercent,
-    });
+  if (matchIndex === -1) {
+    return [
+      ...history,
+      { cost: next.unitPrice, percent, effectiveFrom: next.date },
+    ];
   }
+
+  return history.map((entry, index) =>
+    index === matchIndex
+      ? { ...entry, cost: next.unitPrice, effectiveFrom: next.date }
+      : entry,
+  );
+}
+
+/** Same history update as `updatePurchaseHistoryEntry`, for group siblings. */
+async function updateInventoryGroupSiblingHistory(
+  material: { _id: unknown; inventoryGroup?: unknown },
+  previous: { unitPrice: number; date: Date },
+  next: { unitPrice: number; date: Date },
+) {
+  const group = String(material.inventoryGroup ?? '').trim();
+  if (!group) return;
+
+  const siblings = await MaterialModel.find({
+    inventoryGroup: group,
+    _id: { $ne: material._id },
+  })
+    .select('_id pricingHistory currentSalePercent')
+    .lean();
+
+  for (const sibling of siblings) {
+    const history = updatePurchaseHistoryEntry(
+      toPricingHistory(sibling.pricingHistory),
+      previous,
+      next,
+      Number(sibling.currentSalePercent ?? 15),
+    );
+    await MaterialModel.findByIdAndUpdate(
+      sibling._id,
+      { $set: { pricingHistory: history } },
+      { runValidators: true },
+    );
+  }
+}
+
+async function syncMaterialPriceAfterPurchaseUpdate(
+  purchaseId: string,
+  existing: Record<string, unknown>,
+  updated: Record<string, unknown>,
+) {
+  const previous = {
+    unitPrice: Number(existing.unitPrice ?? 0),
+    date: new Date(existing.date as string | Date),
+  };
+  const next = {
+    unitPrice: Number(updated.unitPrice ?? 0),
+    date: new Date(updated.date as string | Date),
+  };
+  const priceChanged = previous.unitPrice !== next.unitPrice;
+  const dateChanged = previous.date.getTime() !== next.date.getTime();
+  if (!priceChanged && !dateChanged) return;
+
+  const material = await MaterialModel.findById(
+    toMaterialObjectId(updated.material),
+  ).lean();
+  if (!material) {
+    throw new Error('חומר לא נמצא');
+  }
+
+  const history = updatePurchaseHistoryEntry(
+    toPricingHistory(material.pricingHistory),
+    previous,
+    next,
+    Number(material.currentSalePercent ?? 15),
+  );
+  await updateInventoryGroupSiblingHistory(material, previous, next);
+
+  const latestId = await materialPurchaseTrackingRepository.findLatestIdByMaterial(
+    material._id as Types.ObjectId,
+  );
+  const isLatest = latestId === purchaseId;
+  const currentBuyingCost = Number(material.currentBuyingCost ?? 0);
+
+  if (isLatest && priceChanged && currentBuyingCost !== next.unitPrice) {
+    await applyMaterialPurchasePrice(material, next.unitPrice, history);
+    return;
+  }
+
+  await MaterialModel.findByIdAndUpdate(
+    material._id,
+    { $set: { pricingHistory: history } },
+    { runValidators: true },
+  );
 }
 
 async function buildTrackingPatch(
@@ -326,6 +450,13 @@ export const materialPurchaseTrackingService = {
     if (!updated) {
       throw new Error('לא נמצא');
     }
+
+    await syncMaterialPriceAfterPurchaseUpdate(
+      id,
+      existing as Record<string, unknown>,
+      updated as Record<string, unknown>,
+    );
+
     return materialPurchaseTrackingToApiDocument(updated as Record<string, unknown>);
   },
 
