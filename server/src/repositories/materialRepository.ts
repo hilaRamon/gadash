@@ -29,6 +29,13 @@ export const materialRepository = {
     return MaterialModel.find().sort({ name: 1 }).lean();
   },
 
+  /** Every material with only the fields needed for inventory group totals. */
+  findGroupFields() {
+    return MaterialModel.find()
+      .select('_id inventoryGroup currentQuantity')
+      .lean();
+  },
+
   findPaginated(listQuery: ListQuery) {
     return listPaginatedDocuments('materials', MaterialModel, listQuery);
   },

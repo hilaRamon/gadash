@@ -57,6 +57,18 @@ export const materialsSchema: CollectionSchema = {
         return group ? `${formatted} (סה״כ)` : formatted;
       },
     },
+    {
+      key: "seasonPurchaseAmount",
+      label: "כמות שנקנתה",
+      type: "number",
+      sortable: false,
+      width: "6rem",
+      format: (value, row) => {
+        const formatted = formatNumber(value);
+        const group = String(row?.inventoryGroup ?? "").trim();
+        return group ? `${formatted} (סה״כ)` : formatted;
+      },
+    },
   ],
   defaultSort: { field: "name", direction: "asc" },
   form: {

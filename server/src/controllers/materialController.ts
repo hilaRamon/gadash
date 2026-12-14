@@ -2,14 +2,20 @@ import type { Request, Response } from 'express';
 import { materialService } from '../services/materialService';
 import { asyncHandler } from '../utils/asyncHandler';
 import { respondToListRequest } from '../utils/listResponse';
+import { parseSeasonQuery } from '../utils/seasonRange';
 
 export const materialController = {
   list: asyncHandler(async (req: Request, res: Response) => {
+    const seasonYear = parseSeasonQuery(req.query as Record<string, unknown>);
     await respondToListRequest(
       req,
       res,
-      () => materialService.list(),
-      (listQuery) => materialService.listPaginated(listQuery),
+      () => materialService.list(seasonYear),
+      (listQuery) =>
+        materialService.listPaginated({
+          ...listQuery,
+          season: listQuery.season ?? seasonYear,
+        }),
     );
   }),
 

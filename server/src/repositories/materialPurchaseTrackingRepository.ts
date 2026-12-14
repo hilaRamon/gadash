@@ -28,6 +28,17 @@ export const materialPurchaseTrackingRepository = {
       .lean();
   },
 
+  /** Total purchased amount per material within the given season. */
+  sumAmountByMaterial(seasonYear: number) {
+    return MaterialPurchaseTrackingModel.aggregate<{
+      _id: Types.ObjectId;
+      total: number;
+    }>([
+      { $match: buildSeasonDateQuery(seasonYear) },
+      { $group: { _id: '$material', total: { $sum: '$amount' } } },
+    ]);
+  },
+
   findPaginated(listQuery: ListQuery) {
     return listPaginatedDocuments(
       'materialPurchaseTrackings',
@@ -35,6 +46,15 @@ export const materialPurchaseTrackingRepository = {
       listQuery,
       [materialPopulate, supplierPopulate],
     );
+  },
+
+  /** Id of the material's latest purchase: newest date, then most recently created. */
+  async findLatestIdByMaterial(materialId: Types.ObjectId): Promise<string | null> {
+    const latest = await MaterialPurchaseTrackingModel.findOne({ material: materialId })
+      .sort({ date: -1, createdAt: -1 })
+      .select('_id')
+      .lean();
+    return latest?._id ? String(latest._id) : null;
   },
 
   findById(id: string) {
