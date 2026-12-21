@@ -51,11 +51,7 @@ export const materialsSchema: CollectionSchema = {
         }
         return row.currentQuantity;
       },
-      format: (value, row) => {
-        const formatted = formatNumber(value);
-        const group = String(row?.inventoryGroup ?? "").trim();
-        return group ? `${formatted} (סה״כ)` : formatted;
-      },
+      format: (value) => formatNumber(value),
     },
     {
       key: "seasonPurchaseAmount",
@@ -63,11 +59,7 @@ export const materialsSchema: CollectionSchema = {
       type: "number",
       sortable: false,
       width: "6rem",
-      format: (value, row) => {
-        const formatted = formatNumber(value);
-        const group = String(row?.inventoryGroup ?? "").trim();
-        return group ? `${formatted} (סה״כ)` : formatted;
-      },
+      format: (value) => formatNumber(value),
     },
   ],
   defaultSort: { field: "name", direction: "asc" },
